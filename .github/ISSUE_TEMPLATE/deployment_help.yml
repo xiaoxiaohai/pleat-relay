@@ -1,0 +1,41 @@
+name: Deployment help
+description: Troubleshoot certificates, proxy routing, enrollment or TURN connectivity.
+title: "[Deployment] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a public issue. Never post an invite code or URL, turn_secret, TURN probe credentials, DNS tokens, private keys or your .env file. Replace identifying hostnames and IP addresses with examples.
+  - type: dropdown
+    id: topology
+    attributes:
+      label: Deployment
+      options:
+        - Default Compose
+        - Existing HTTPS reverse proxy
+        - Custom HTTPS port and DNS-01
+        - Linux binary and systemd
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Server OS, architecture, relay version and Docker or systemd version
+    validations:
+      required: true
+  - type: textarea
+    id: failure
+    attributes:
+      label: Which step fails and what have you tried?
+      description: Include your HTTPS port, proxy type, desktop host and mobile platform when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Redacted health status, selfcheck.py result or relevant logs
+      description: Share only the failing stage and its error. Include whether the probe used a different network.
+      render: text
+    validations:
+      required: true

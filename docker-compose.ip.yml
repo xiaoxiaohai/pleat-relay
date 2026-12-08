@@ -1,0 +1,48 @@
+name: pleat
+services:
+  routed:
+    image: ghcr.io/xiaoxiaohai/pleat-relay:latest
+    # To build locally, comment out image above and uncomment the next line.
+    # build: .
+    user: "1001:1001"
+    group_add: ["1000"]
+    restart: unless-stopped
+    ports: ["${PLEAT_PUBLIC_PORT:-8443}:${PLEAT_PUBLIC_PORT:-8443}/tcp"]
+    environment:
+      PLEAT_TLS_MODE: self-signed
+      PLEAT_PUBLIC_PORT: ${PLEAT_PUBLIC_PORT:-8443}
+      PLEAT_PUBLIC_IP: ${PLEAT_PUBLIC_IP:?set PLEAT_PUBLIC_IP}
+      PLEAT_TURN_TTL: ${PLEAT_TURN_TTL:-7200}
+    secrets: [turn_secret]
+    volumes: [pleat_state:/var/lib/pleat-routed]
+    networks: [pleat_edge]
+    healthcheck:
+      test: ["CMD", "routed", "healthcheck"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+  coturn:
+    image: coturn/coturn:4.6.3-alpine
+    security_opt: ["no-new-privileges:true"]
+    user: "1000:1000"
+    restart: unless-stopped
+    environment:
+      PLEAT_TURN_TLS: "0"
+      PLEAT_PUBLIC_IP: ${PLEAT_PUBLIC_IP:?set PLEAT_PUBLIC_IP}
+      PLEAT_TURN_MAX_BPS: ${PLEAT_TURN_MAX_BPS:-20000000}
+    ports: ["3478:3478/udp", "3478:3478/tcp", "49152-49400:49152-49400/udp"]
+    secrets: [turn_secret]
+    volumes:
+      - ./turnserver.conf.template:/etc/coturn/pleat.template:ro
+      - ./coturn-entrypoint.sh:/coturn-entrypoint.sh:ro
+    tmpfs: [/tmp]
+    entrypoint: ["/coturn-entrypoint.sh"]
+    networks: [pleat_turn]
+networks:
+  pleat_edge: {}
+  pleat_turn: {}
+volumes:
+  pleat_state: {}
+secrets:
+  turn_secret:
+    file: ./secrets/turn_secret

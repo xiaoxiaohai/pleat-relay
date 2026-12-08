@@ -1,0 +1,11 @@
+# Security policy
+
+Please report a vulnerability privately through [Pleat Support](https://pleatdesk.com/legal/support.html). Include the affected release or commit, deployment topology, observed impact and redacted reproduction details. Please keep reports private while maintainers investigate. Remove invite links, QR codes, credentials, private keys, IPs and host identifiers from shared logs.
+
+## Trust boundaries
+
+* Treat the Linux host, its Docker administrators and its backups as trusted node operators. Caddy holds the public TLS certificate and terminates the outer connection. The phone authenticates the desktop's **inner** TLS certificate against the fingerprint obtained during pairing. Gateway and TURN services forward encrypted session payloads. They can observe timing, volume, network addresses, route metadata and their own control messages.
+* Enrollment uses a single-use, expiring invitation. The state volume stores invite digests and host enrollment and revocation records. Only the process holding the state lock may write it. Administrative commands use a Unix socket with mode 0600. Keep the routed listener on the Compose internal network.
+* The initialization script generates a 32-byte TURN signing secret. It is mounted as a file into routed and coturn. The mobile and desktop endpoints receive expiring credentials. Caddy has its own certificate storage. Coturn mounts that storage read-only for TURN/TLS, so treat coturn as having access to the public server's private key. The desktop's inner TLS private key stays on the desktop.
+* The coturn peer deny list covers IPv4 private, loopback, carrier-grade NAT, link-local, reserved and multicast ranges. It also covers IPv6 loopback, discard-only, unique-local, link-local and multicast ranges. See [the exact ranges](turnserver.conf.template). Restrict egress to any additional sensitive ranges present in your network. The external self-check exercises IPv4 relay traffic and verifies that permissions for loopback and the link-local metadata address are refused.
+* Revocation disconnects active signaling tunnels and prevents fresh credentials for that host. Existing TURN accounts remain usable until expiry. For live incidents, also end the affected desktop session. Preserve the current revocation records when restoring backups.

@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!LICENSE
+!go.mod
+!go.sum
+!main.go
+!routes.go
+!admission.go
+!coturn.go
+!selfhosted.go

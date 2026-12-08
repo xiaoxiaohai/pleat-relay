@@ -1,0 +1,28 @@
+# Load inside nginx's http {} context. Replace the hostname and certificate paths.
+map $http_upgrade $pleat_connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 443 ssl;
+    server_name relay.example.org;
+    ssl_certificate     /etc/letsencrypt/live/relay.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/relay.example.org/privkey.pem;
+
+    location /r/ {
+        proxy_pass http://127.0.0.1:39876;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $pleat_connection_upgrade;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+        proxy_buffering off;
+    }
+
+    location / {
+        return 404;
+    }
+}

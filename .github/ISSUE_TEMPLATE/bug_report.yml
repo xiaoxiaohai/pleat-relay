@@ -1,0 +1,50 @@
+name: Bug report
+description: Report unexpected gateway or relay behavior.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Remove invite URLs, TURN credentials, turn_secret, keys, IP addresses and identifying hostnames. For a suspected vulnerability, follow [SECURITY.md](https://github.com/xiaoxiaohai/pleat-relay/blob/main/SECURITY.md).
+  - type: input
+    id: os
+    attributes:
+      label: Server OS and CPU architecture
+      placeholder: Debian 12, arm64
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Relay release, Docker Engine and Compose versions
+      description: For a binary installation, give the release and systemd version.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Affected client or host
+      multiple: true
+      options:
+        - iOS
+        - Android
+        - HarmonyOS
+        - macOS host
+        - Windows host
+        - Server only
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected result and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: selfcheck
+    attributes:
+      label: Redacted selfcheck.py output
+      description: Paste just the result or error category. If you could not run it, describe where you got stuck.
+      render: text
+    validations:
+      required: true

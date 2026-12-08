@@ -1,0 +1,12 @@
+# Apply on top of the root docker-compose.yml with Compose 2.24.4 or newer.
+services:
+  caddy:
+    image: pleat-caddy-dns01:local
+    build: ./examples/non-443-dns01
+    ports: !override ["8443:8443/tcp"]
+    volumes:
+      - ./examples/non-443-dns01/Caddyfile.dns01.example:/etc/caddy/Caddyfile:ro
+    env_file: ./.env.dns01
+  routed:
+    environment:
+      PLEAT_PUBLIC_DOMAIN: ${PLEAT_PUBLIC_DOMAIN:?set PLEAT_PUBLIC_DOMAIN}:8443

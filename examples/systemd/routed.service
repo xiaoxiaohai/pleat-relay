@@ -1,0 +1,21 @@
+[Unit]
+Description=Pleat signaling gateway
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/routed
+DynamicUser=yes
+StateDirectory=pleat-routed
+StateDirectoryMode=0700
+EnvironmentFile=/etc/pleat/routed.env
+Environment=PLEAT_LISTEN_ADDR=127.0.0.1:39876
+LoadCredential=turn_secret:/etc/pleat/turn_secret
+Environment=PLEAT_TURN_SECRET_FILE=%d/turn_secret
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

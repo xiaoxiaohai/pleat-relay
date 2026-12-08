@@ -1,0 +1,63 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan every tracked file for credentials
+        shell: python
+        env:
+          CREDENTIAL: '(?:AKIA|ASIA|ABIA|ACCA|A3T[A-Z0-9])[A-Z0-9]{16}|[B]EGIN (?:[A-Z0-9-]+ )*PRIVATE KEY|\bsk-[A-Za-z0-9_-]{16,}|\bgh[pousr]_[A-Za-z0-9]{36,}|\bgithub_pat_[A-Za-z0-9_]{22,}'
+        run: |
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+
+          credential = re.compile(os.environ["CREDENTIAL"].encode("ascii"))
+
+          def check(data, name):
+              if credential.search(data):
+                  raise SystemExit(f"Credential in {name}")
+
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          for raw in filter(None, tracked):
+              path = Path(os.fsdecode(raw))
+              if path.is_symlink() or not path.is_file():
+                  raise SystemExit(f"Unexpected file type: {path}")
+              if ("secrets" in path.parts or path.name == ".env"
+                      or path.name.startswith(".env.") and path.name != ".env.example"
+                      or path.suffix in {".key", ".pem"}):
+                  raise SystemExit(f"Private deployment file: {path}")
+              check(raw, "tracked filename")
+              check(path.read_bytes(), path)
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.25.x'
+      - run: go test -race ./...
+      - name: Check deployment files
+        env:
+          PLEAT_PUBLIC_DOMAIN: relay.example.org
+          PLEAT_PUBLIC_IP: 203.0.113.5
+        run: |
+          sh -n init.sh
+          sh -n coturn-entrypoint.sh
+          sh -n examples/external-proxy/start-coturn.sh
+          python3 -m py_compile selfcheck.py
+          docker compose config --quiet
+          PLEAT_PUBLIC_DOMAIN="" PLEAT_PUBLIC_IP=203.0.113.5 docker compose -f docker-compose.ip.yml config --quiet
+          docker compose -f examples/external-proxy/docker-compose.external-proxy.yml config --quiet
+          install -m 600 /dev/null .env.dns01
+          docker compose -f docker-compose.yml -f examples/non-443-dns01/docker-compose.dns01.yml config --quiet
+      - run: docker build -t routed:ci .

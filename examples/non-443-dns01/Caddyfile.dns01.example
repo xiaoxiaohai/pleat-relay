@@ -1,0 +1,22 @@
+{
+    auto_https disable_redirects
+}
+
+https://{$PLEAT_PUBLIC_DOMAIN}:8443 {
+    tls {
+        dns cloudflare {env.CF_API_TOKEN}
+        # For AliDNS, replace the cloudflare line with this block:
+        # dns alidns {
+        #     access_key_id {env.ALIYUN_ACCESS_KEY_ID}
+        #     access_key_secret {env.ALIYUN_ACCESS_KEY_SECRET}
+        # }
+    }
+    handle /r/* {
+        reverse_proxy routed:39876 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        respond 404
+    }
+}

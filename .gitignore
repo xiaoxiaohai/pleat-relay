@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+secrets/
+*.key
+*.pem
+/backups/
+/routed
+/pleat-relay
+__pycache__/
+*.pyc
+.DS_Store

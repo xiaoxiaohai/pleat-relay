@@ -1,0 +1,117 @@
+name: Publish relay image
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      DOCKER_BUILD_SUMMARY: "false"
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+      # build-push-action also prints the local Buildx metadata file.
+      BUILDX_METADATA_PROVENANCE: disabled
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Derive tags from the ref and SHA only, including when debug logging is enabled.
+      - name: Select image tags
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          version="sha-${GITHUB_SHA:0:7}"
+          tags=("$image:$version")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=${GITHUB_REF_NAME//[^a-zA-Z0-9_.-]/-}
+            tags+=("$image:$version")
+            if [[ "$version" =~ ^v[0-9] ]]; then tags+=("$image:${version#v}"); fi
+            if [[ "$version" == v* && "$version" != *-* ]]; then tags+=("$image:latest"); fi
+          fi
+          {
+            echo "version=$version"
+            echo 'tags<<END_TAGS'
+            printf '%s\n' "${tags[@]}"
+            echo 'END_TAGS'
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.title=Pleat Relay
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.licenses=AGPL-3.0
+  release-binaries:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release-binaries-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.25.x'
+      - name: Package Linux binaries and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/routed-package"
+          mkdir -p "$stage/licenses" dist
+          go mod download
+          cp LICENSE "$stage/LICENSE"
+          cp "$(go env GOROOT)/LICENSE" "$stage/licenses/Go"
+          websocket=$(go list -m -f '{{.Dir}}' github.com/gorilla/websocket)
+          cp "$websocket/LICENSE" "$stage/licenses/gorilla-websocket"
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -mod=readonly -buildvcs=false \
+              -trimpath -ldflags='-s -w' -o "$stage/routed" .
+            tar -czf "dist/routed-linux-$arch.tar.gz" -C "$stage" routed LICENSE licenses
+          done
+          cd dist
+          sha256sum routed-linux-{amd64,arm64}.tar.gz > SHA256SUMS
+      - name: Attach archives to the tagged release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          assets=(dist/routed-linux-amd64.tar.gz dist/routed-linux-arm64.tar.gz dist/SHA256SUMS)
+          if gh release view "$tag" >/dev/null; then
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            flags=(--verify-tag --generate-notes)
+            if [[ "$tag" == *-* ]]; then flags+=(--prerelease); fi
+            gh release create "$tag" "${assets[@]}" "${flags[@]}"
+          fi

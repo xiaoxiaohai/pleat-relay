@@ -1,0 +1,10 @@
+{$PLEAT_PUBLIC_DOMAIN} {
+	handle /r/* {
+		reverse_proxy routed:39876 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+	handle {
+		respond 404
+	}
+}
