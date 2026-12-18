@@ -33,6 +33,9 @@ var domainName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-
 
 func voiceEligible(string) bool { return false }
 func (h *routes) installMode(mux *http.ServeMux) {
+	mux.HandleFunc("GET /{$}", serveJoinPage)
+	mux.HandleFunc("GET /join", serveJoinPage)
+	mux.HandleFunc("GET /join/", serveJoinPage)
 	if h.admission != nil {
 		mux.HandleFunc("POST /r/enroll", h.enroll)
 	}

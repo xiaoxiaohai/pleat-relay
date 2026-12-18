@@ -224,19 +224,73 @@ docker run --rm -i -v pleat_pleat_state:/state -v pleat_caddy_data:/tls \
 
 ## FAQ
 
-### Why open the relay while keeping the five native apps proprietary?
+### General, Security & Troubleshooting
 
-Self-hosters operate the infrastructure that enrolls hosts, routes signaling and issues TURN credentials. Publishing the gateway source and relay configuration lets operators audit and run those components themselves. Pleat distributes the two desktop hosts and three mobile controllers as proprietary products. Inside the relay tunnel, the phone authenticates the desktop's inner end-to-end TLS certificate against the fingerprint obtained during pairing, and `coturn` forwards encrypted WebRTC packets. Operators see connection metadata, never screen content, keystrokes or clipboard data. Endpoint software remains part of the user's trust boundary. ([Security model](SECURITY.md))
+#### Is it safe to share a self-hosted invite link? Can strangers see my computer or freeload on my bandwidth?
 
-### What if Nginx, Caddy or Traefik already owns ports 80 and 443?
+* **It’s safe to open the server address or a used or expired invite link.** The join page contains no private data. Visitors can’t see your computer, and unregistered devices can’t obtain relay credentials or use your server’s bandwidth to relay traffic.
+* **Send an active, unused invite link privately.** Send the full link only to yourself or someone you trust. Whoever redeems it first, before it expires, can register one computer on your server. Each invite code is generated with 256 bits of randomness, works once, and expires after 15 minutes by default. The administrator can revoke access for any one computer at any time.
+* **Computers are isolated, and sessions are encrypted end to end.** Registered computers can’t see one another. Screen content, keyboard and mouse input, and clipboard data are encrypted directly between your phone and computer. The server forwards only ciphertext.
+
+#### Can one self-hosted server be shared by multiple computers, family members, or teammates?
+
+Yes. A single self-hosted server easily supports multiple computers and multiple users. Just generate one single-use invite per computer, and have each user scan their own computer's QR code to pair. Computers and users stay completely isolated and invisible to each other. The server admin can revoke any individual computer's access at any time without affecting anyone else.
+
+#### What server specs and bandwidth do I need?
+
+A **1 vCPU, 1 GB RAM** Linux server is enough to run smoothly. Idle computers consume almost no traffic, and whenever your phone and computer can connect directly, screen streams bypass the server and use zero server bandwidth. When cross-network sessions relay through your server, each active stream uses roughly **2–6 Mbps** depending on resolution and motion:
+
+* **5 Mbps** smoothly handles about **1 concurrent stream**;
+* **50–100 Mbps** comfortably supports about **10–20 concurrent streams**.
+
+#### Why aren't ports 80/443 enough — why do I also need to open 3478 and 49152–49400?
+
+Connecting to the server and relaying live video use different channels. The web port handles joining the server and helping your phone and computer find each other, while cross-network screen streaming uses port `3478` to establish the relay path and `UDP 49152–49400` to carry the live media stream. If only web ports are open, devices appear online but remote viewing will hang on a black screen or time out.
+
+Open these inbound ports in both your **cloud firewall / security group** and your **host firewall**:
+
+* **Public IP mode:** `TCP 8443` (or your custom port), `UDP/TCP 3478`, `UDP 49152–49400`
+* **Domain mode:** `TCP 80`, `TCP 443`, `UDP/TCP 3478`, `TCP 5349`, `UDP 49152–49400`
+
+#### What is the difference between Public IP mode and Domain mode? Why is a Public IP invite link longer?
+
+* **Public IP mode:** Requires no domain name, DNS setup, or filing — you can be up and running in two minutes. Because there is no public domain certificate, the invite URL includes a tamper-proof **security code** so the app can verify your server's identity, making the link longer. Opening it in a browser for the first time also shows a self-signed certificate confirmation prompt.
+* **Domain mode:** Binding your own domain enables automatic trusted certificates, so no security code is needed in the link — the invite URL is much shorter and opens without browser certificate warnings.
+
+#### How does a self-hosted server differ from the official service? Can I switch back anytime?
+
+* **Official service:** Ready out of the box with zero maintenance, providing multi-region automatic routing, **cloud voice input**, and automatic updates.
+* **Self-hosted server:** All connection and relay traffic stays exclusively on your own server. It does not include **cloud voice input** or automatic updates (you can still update the apps anytime from the official website or app stores).
+
+Both desktop and mobile apps let you switch back to the official service with one click anytime and remember the servers you have already joined.
+
+#### After switching my computer to a self-hosted server, does my phone need to scan the QR code again?
+
+Not every time. A previously paired phone automatically discovers self-hosted servers it has already trusted before. You only need to scan your computer's QR code once when connecting to a **brand-new self-hosted server** for the first time, or after that device's authorization has been **revoked**.
+
+#### Quick troubleshooting: can't connect, black screen, or voice/clicks not responding?
+
+Check these three most common causes first:
+
+1. **Cloud server firewall ports:** Verify that both your cloud security group and host firewall allow the required inbound ports — especially **`UDP 3478`** and **`UDP 49152–49400`** (blocked UDP ports are the #1 cause of black screens and timeouts).
+2. **Mac System Settings permissions:** Open **System Settings → Privacy & Security** and make sure Pleat is enabled under both **Screen Recording** (missing this causes a black screen) and **Accessibility** (missing this causes view-only / unresponsive clicks).
+3. **Phone network and microphone permissions:** Check that your phone's network or VPN isn't blocking the connection, and enable **Microphone** permission for Pleat in phone settings. Note that self-hosted servers do not include cloud voice input — use your phone keyboard's built-in system voice dictation instead.
+
+### Advanced Deployment & Open-Source Scope
+
+#### Why open the relay while keeping the five native apps proprietary?
+
+Self-hosters operate the infrastructure that enrolls hosts, routes connections, and issues relay credentials. Publishing the gateway source and relay configuration lets operators audit and run those components themselves. Pleat distributes the two desktop hosts and three mobile controllers as proprietary products. Inside the tunnel, the phone authenticates the desktop's inner end-to-end encrypted certificate against the fingerprint obtained during pairing, and `coturn` forwards encrypted packets. Operators see connection metadata, never screen content, keystrokes, or clipboard data. Endpoint software remains part of the user's trust boundary. ([Security model](SECURITY.md))
+
+#### What if Nginx, Caddy or Traefik already owns ports 80 and 443?
 
 Keep your existing HTTPS listener. The two-service example binds `routed` to loopback (`127.0.0.1:39876`), proxies `/r/*` WebSockets through your host proxy and lets `coturn` reload the host certificate after renewal. ([External proxy example](examples/external-proxy/))
 
-### What if my VPS blocks inbound 80 and 443?
+#### What if my VPS blocks inbound 80 and 443?
 
-Either use [Option 1 (public IP mode)](#option-1--two-minute-public-ip-setup-recommended-two-containers) with no domain at all, or serve a permitted HTTPS port such as `8443` with DNS-01 certificates. The guide covers Cloudflare and Alibaba Cloud DNS, full invitation URLs and required TURN ports. Check your provider's service and filing rules. ([Non-443 and DNS-01 guide](examples/non-443-dns01/))
+Either use [Option 1 (public IP mode)](#option-1--two-minute-public-ip-setup-recommended-two-containers) with no domain at all, or serve a permitted HTTPS port such as `8443` with DNS-01 certificates. The guide covers Cloudflare and Alibaba Cloud DNS, full invitation URLs and required relay ports. Check your provider's service and filing rules. ([Non-443 and DNS-01 guide](examples/non-443-dns01/))
 
-### Can I run the gateway under systemd without Docker?
+#### Can I run the gateway under systemd without Docker?
 
 Starting with `v0.1.1`, download `routed-linux-amd64.tar.gz` (x86-64) or `routed-linux-arm64.tar.gz` (AArch64) along with `SHA256SUMS` from [GitHub Releases](https://github.com/xiaoxiaohai/pleat-relay/releases). Verify with `sha256sum --ignore-missing -c SHA256SUMS` (confirm `OK`), extract and install `routed` to `/usr/local/bin/routed`.
 

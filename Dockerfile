@@ -2,7 +2,7 @@ FROM golang:1.25-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
-COPY main.go routes.go selfhosted.go admission.go coturn.go ./
+COPY main.go routes.go selfhosted.go admission.go coturn.go join_page.go join_page.html ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /routed .
 
 FROM alpine:3.22

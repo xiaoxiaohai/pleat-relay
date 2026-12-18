@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#123a36">
+<meta name="robots" content="noindex,nofollow">
+<title>Pleat · 专属服务器接入</title>
+<style>
+:root{color-scheme:light;--pine:#123a36;--pine-deep:#0d2c28;--ink:#102f2b;--ink-soft:#25443f;--mint:#bbf3c8;--paper:#faf9f6;--surface:#fff;--muted:#52625d;--line:#dce3db;--line-strong:#c3d2c7;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--paper);line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,p,ol,ul{margin:0}
+button,input{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid #41a875;outline-offset:3px;border-radius:6px}
+.dark-zone :focus-visible{outline-color:var(--mint)}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.icon{width:1.12em;height:1.12em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.wrap{width:min(calc(100% - clamp(1.75rem,6vw,5rem)),70rem);margin-inline:auto}
+
+.header{position:sticky;top:0;z-index:20;background:#0f312df0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff16;color:#f4f9f5}
+.header-row{height:4rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.brand{display:inline-flex;align-items:center;gap:.68rem}
+.brand-logo{height:1.55rem;width:auto;display:block}
+.brand-sep{width:1px;height:1rem;background:#ffffff24}
+.brand-sub{font-size:.82rem;color:#bfd7cb;letter-spacing:.01em}
+.header-right{display:flex;align-items:center;gap:1.1rem}
+.nav-link{font-size:.85rem;color:#c8ded2;transition:color .15s}
+.nav-link:hover{color:#fff}
+.lang-switch{display:inline-flex;padding:2px;border-radius:999px;border:1px solid #bbf3c838;background:#08201d80}
+.lang-switch button{border:0;background:transparent;color:#bed5c9;font-size:.76rem;font-weight:550;padding:.24rem .64rem;border-radius:999px;transition:background .15s,color .15s}
+.lang-switch button[aria-pressed="true"]{background:var(--mint);color:#0f3328;font-weight:650}
+
+.hero{position:relative;overflow:hidden;color:#f5f8f3;background:radial-gradient(ellipse 68% 74% at 84% 26%,#245c4b 0,#154239 40%,transparent 74%),radial-gradient(ellipse 52% 62% at 10% 92%,#1b4b3f 0,transparent 65%),linear-gradient(118deg,#0e322e 0%,#123a36 56%,#0f322e 100%);padding-block:clamp(3rem,5.5vw,5rem) clamp(3.4rem,6vw,5.4rem)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#d1efc91c 1px,transparent 1.2px);background-size:20px 20px;mask-image:radial-gradient(ellipse 80% 72% at 76% 38%,#000 10%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse 80% 72% at 76% 38%,#000 10%,transparent 75%)}
+.hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);gap:clamp(2rem,4.5vw,4rem);align-items:center}
+.hero-copy h1{font-size:clamp(2.2rem,3.6vw,3.15rem);line-height:1.16;letter-spacing:-.04em;font-weight:670}
+.hero-copy h1 em{font-style:normal;color:var(--mint)}
+.hero-lead{margin-top:1.05rem;max-width:30rem;color:#c8dcd1;font-size:clamp(.96rem,1.15vw,1.06rem);line-height:1.8}
+.hero-facts{margin-top:1.75rem;display:flex;flex-wrap:wrap;gap:.6rem 1.15rem;list-style:none;padding:0}
+.hero-facts li{display:inline-flex;align-items:center;gap:.42rem;font-size:.84rem;color:#d6e8de}
+.hero-facts svg{color:var(--mint)}
+
+.join-card{position:relative;border-radius:1.35rem;background:linear-gradient(155deg,#194941eb 0%,#10332ef4 100%);border:1px solid #bbf3c838;box-shadow:0 26px 64px #04181566,inset 0 1px 0 #ffffff22;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:clamp(1.45rem,2.5vw,2.05rem)}
+.card-top-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.server-tag{font-size:.78rem;font-weight:600;color:#a8cbb9;letter-spacing:.03em}
+.status-pill{display:inline-flex;align-items:center;gap:.45rem;padding:.28rem .74rem;border-radius:999px;background:#bbf3c818;border:1px solid #bbf3c842;color:#d9f8e1;font-size:.76rem;font-weight:580;white-space:nowrap}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#6ef09c;box-shadow:0 0 8px #6ef09c99}
+.status-pill.idle{background:#ffffff12;border-color:#ffffff24;color:#d2e2da}
+.status-pill.idle .status-dot{background:#9db8ab;box-shadow:none}
+.address-box{margin-top:1.05rem;padding:1.05rem 1.2rem;border-radius:.92rem;background:#0a2521b5;border:1px solid #bbf3c824;display:flex;align-items:center;gap:.8rem}
+.address-icon{width:2.35rem;height:2.35rem;border-radius:.68rem;background:#bbf3c81a;color:var(--mint);display:grid;place-items:center;flex:none}
+.server-authority{font-family:var(--mono);font-size:clamp(1.18rem,2vw,1.52rem);font-weight:650;letter-spacing:-.015em;color:#fff;word-break:break-all;line-height:1.3}
+.card-desc{margin-top:1rem;font-size:.86rem;line-height:1.72;color:#c5dad0}
+.empty-box{margin-top:1rem;padding:1rem 1.05rem;border-radius:.88rem;background:#0a2521a8;border:1px dashed #bbf3c838;color:#cfe2d8;font-size:.85rem;line-height:1.65}
+.manual-input-wrap{margin-top:.85rem;display:flex;gap:.5rem}
+.manual-input{flex:1;min-width:0;padding:.62rem .85rem;border-radius:.58rem;border:1px solid #bbf3c838;background:#08201d;color:#f4faf6;font-size:.82rem}
+.manual-input::placeholder{color:#7da091}
+.mobile-banner{margin-top:1rem;padding:.88rem 1rem;border-radius:.85rem;background:#bbf3c816;border:1px solid #bbf3c83d;color:#e4f7ea;font-size:.84rem;line-height:1.65;display:flex;align-items:flex-start;gap:.62rem}
+.mobile-banner svg{color:var(--mint);margin-top:.18rem}
+
+.join-actions{margin-top:1.35rem;display:flex;flex-wrap:wrap;gap:.72rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.52rem;min-height:3rem;padding:.74rem 1.25rem;border-radius:.72rem;font-size:.93rem;font-weight:640;border:1px solid transparent;transition:transform .16s,background .16s,border-color .16s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn-primary{background:var(--mint);color:#0f3428;box-shadow:0 8px 22px #051c1747;flex:1 1 13.5rem}
+.btn-primary:hover{background:#cff8d8}
+.btn-secondary{background:#ffffff12;border-color:#bbf3c842;color:#eff8f2;flex:0 1 auto}
+.btn-secondary:hover{background:#ffffff1f;border-color:#bbf3c875}
+.btn-secondary svg{color:var(--mint)}
+.btn-compact{min-height:2.4rem;padding:.46rem .95rem;font-size:.83rem;border-radius:.58rem}
+.launch-feedback{margin-top:.85rem;padding:.72rem .92rem;border-radius:.7rem;background:#0a2521cc;border:1px solid #bbf3c836;color:#d9f3df;font-size:.8rem;line-height:1.6}
+.launch-feedback a{color:var(--mint);text-decoration:underline;text-underline-offset:.2em;font-weight:600}
+
+.sec-fold{margin-top:1.15rem;padding-top:.85rem;border-top:1px solid #ffffff14}
+.sec-fold summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;font-size:.77rem;color:#9ac2b0;transition:color .15s}
+.sec-fold summary:hover{color:#d3ede0}
+.sec-fold summary::-webkit-details-marker{display:none}
+.sec-fold-body{margin-top:.65rem;padding:.8rem .95rem;border-radius:.72rem;background:#09221eb8;border:1px solid #ffffff16}
+.sec-fold-label{font-size:.74rem;color:#9fc4b3}
+.sec-fold-short{margin-top:.25rem;font-family:var(--mono);font-size:1rem;font-weight:680;letter-spacing:.08em;color:#f2fbf4}
+.sec-fold-hint{margin-top:.35rem;font-size:.76rem;line-height:1.55;color:#a8c7b9}
+.sec-fold-full{margin-top:.45rem;padding-top:.45rem;border-top:1px solid #ffffff12;display:block;font-family:var(--mono);font-size:.71rem;line-height:1.55;color:#9bbcb0;word-break:break-all;user-select:all}
+.port-rules{color:#cfe2d8;font-size:.8rem;line-height:1.6}
+.port-rules ul{margin:.4rem 0 0;padding-inline-start:1.2rem}
+
+.section{padding-block:clamp(3.3rem,5.5vw,5rem)}
+.section-alt{background:#eff2ec;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem 2rem;flex-wrap:wrap;margin-bottom:clamp(1.7rem,3vw,2.5rem)}
+.eyebrow{display:inline-block;font-size:.74rem;font-weight:650;letter-spacing:.04em;color:#2b5b40;background:#e3efe2;padding:.24rem .74rem;border-radius:999px}
+.section-head h2{margin-top:.72rem;font-size:clamp(1.62rem,2.7vw,2.35rem);font-weight:660;line-height:1.22;letter-spacing:-.035em;color:var(--ink)}
+.section-sub{margin-top:.5rem;color:var(--muted);font-size:.96rem;max-width:42rem}
+.head-link{color:#255a3d;font-weight:600;font-size:.88rem;display:inline-flex;align-items:center;gap:.3rem}
+.head-link:hover{text-decoration:underline;text-underline-offset:.22em}
+
+.matrix-groups{display:grid;gap:1.9rem}
+.group-header{display:flex;align-items:center;gap:.8rem;margin-bottom:.95rem;font-size:.86rem;font-weight:650;color:#385b4a}
+.group-header::after{content:"";flex:1;height:1px;background:var(--line)}
+.group-count{font-size:.74rem;font-weight:650;color:var(--muted);background:#e8eee6;padding:.12rem .52rem;border-radius:999px}
+.platform-grid{display:grid;gap:1.05rem}
+.platform-grid.desktop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.platform-grid.mobile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.platform-card{position:relative;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:1.05rem;padding:1.35rem 1.4rem;transition:border-color .18s,box-shadow .18s,transform .18s}
+.platform-card:hover{border-color:var(--line-strong);box-shadow:0 10px 26px #102f2b0d;transform:translateY(-1px)}
+.platform-card.is-recommended{border:1.5px solid var(--pine);background:linear-gradient(180deg,#f4fbf5 0%,#fff 52%);box-shadow:0 12px 30px #123a3614}
+.rec-pill{position:absolute;top:.95rem;right:1rem;display:inline-flex;align-items:center;gap:.34rem;padding:.22rem .66rem;border-radius:999px;background:var(--pine);color:var(--mint);font-size:.71rem;font-weight:640}
+.rec-pill i{width:5px;height:5px;border-radius:50%;background:var(--mint)}
+.card-top{display:flex;align-items:center;gap:.8rem;padding-right:5.6rem}
+.icon-tile{width:2.55rem;height:2.55rem;border-radius:.74rem;display:inline-grid;place-items:center;flex:none;font-size:1.2rem}
+.icon-tile.desktop{background:var(--pine);color:var(--mint)}
+.icon-tile.mobile{background:#e2f0df;color:#27543b}
+.card-top h3{font-size:1.12rem;font-weight:660;letter-spacing:-.02em;line-height:1.25}
+.card-meta{margin-top:.8rem;font-size:.85rem;color:var(--muted);line-height:1.62}
+.card-actions{margin-top:auto;padding-top:1.15rem;display:flex;flex-wrap:wrap;align-items:center;gap:.52rem}
+.dl-btn{display:inline-flex;align-items:center;justify-content:center;gap:.42rem;padding:.58rem .98rem;border-radius:.58rem;font-size:.84rem;font-weight:620;line-height:1.3;transition:background .15s,color .15s}
+.dl-btn.solid{background:var(--pine);color:#fff}
+.dl-btn.solid:hover{background:#1d4e46}
+.dl-btn.soft{background:#e6f1e4;color:#1e4a34}
+.dl-btn.soft:hover{background:#d7ead4}
+.dl-btn.ghost{border:1px solid var(--line-strong);background:transparent;color:var(--ink-soft)}
+.dl-btn.ghost:hover{background:#f2f6f0}
+
+.steps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.15rem;list-style:none;padding:0}
+.step-card{background:var(--surface);border:1px solid var(--line);border-radius:1.05rem;padding:1.5rem;display:flex;flex-direction:column}
+.step-head{display:flex;align-items:center;justify-content:space-between;color:#38674b}
+.step-num{width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;background:#d8efd5;color:#1d4a34;font-family:var(--mono);font-size:.84rem;font-weight:700}
+.step-card h3{margin-top:1.05rem;font-size:1.08rem;font-weight:660;letter-spacing:-.02em;line-height:1.38}
+.step-card p{margin-top:.48rem;font-size:.88rem;color:var(--muted);line-height:1.75}
+.trust-grid{margin-top:1.5rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15rem}
+.trust-card{background:var(--surface);border:1px solid var(--line);border-radius:1.05rem;padding:1.4rem 1.5rem;display:flex;align-items:flex-start;gap:1rem}
+.trust-icon{width:2.55rem;height:2.55rem;border-radius:.74rem;background:#eaf3e8;color:var(--pine);display:grid;place-items:center;flex:none}
+.trust-card h3{font-size:1.03rem;font-weight:660;letter-spacing:-.015em}
+.trust-card p{margin-top:.38rem;font-size:.87rem;color:var(--muted);line-height:1.72}
+.trust-links{margin-top:.75rem;display:flex;flex-wrap:wrap;gap:.5rem 1.15rem}
+.trust-links a{font-size:.83rem;font-weight:620;color:#245a3d;display:inline-flex;align-items:center;gap:.28rem}
+.trust-links a:hover{text-decoration:underline;text-underline-offset:.2em}
+
+.footer{background:var(--pine-deep);color:#b6cdc2;padding-block:2rem;font-size:.82rem}
+.footer-row{display:flex;align-items:center;justify-content:space-between;gap:1rem 2rem;flex-wrap:wrap}
+.footer-links{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem}
+.footer-links a:hover{color:#fff}
+
+.toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%) translateY(16px);opacity:0;pointer-events:none;z-index:50;background:#0c2824;color:#ecfaef;border:1px solid #bbf3c855;padding:.62rem 1.1rem;border-radius:999px;font-size:.84rem;font-weight:560;box-shadow:0 12px 30px #04151266;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:920px){.hero-grid{grid-template-columns:1fr;gap:2rem}.platform-grid.mobile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.steps-grid,.trust-grid{grid-template-columns:1fr}}
+@media (max-width:640px){.brand-sep,.brand-sub,.nav-link{display:none}.header-row{height:3.65rem}.hero{padding-block:2.1rem 2.55rem}.hero-copy h1{font-size:1.95rem}.join-card{padding:1.25rem}.join-actions{flex-direction:column}.btn-primary,.btn-secondary{width:100%;flex:none}.platform-grid.desktop-grid,.platform-grid.mobile-grid{grid-template-columns:1fr}.card-top{padding-right:4.8rem}.manual-input-wrap{flex-direction:column}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<svg class="sr-only" aria-hidden="true">
+  <defs>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20 6v6c0 4.8-4.6 8-8 9.5C8.7 20 4 16.8 4 12V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 0 0 18M12 3a14 14 0 0 1 0 18"/></symbol>
+    <symbol id="i-launch" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-mac" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="13.5" rx="2.5"/><path d="M12 17v4m-4 0h8"/></symbol>
+    <symbol id="i-win" viewBox="0 0 24 24"><path d="M3 5.5 10 4.5v6.8H3zm10-1.4 8-1.2v8.4h-8zM3 14h7v6l-7-1zm10 0h8v7.3l-8-1z"/></symbol>
+    <symbol id="i-ios" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 5h3m-2.5 14h2"/></symbol>
+    <symbol id="i-android" viewBox="0 0 24 24"><path d="m7 5-2-3m12 3 2-3M3 14a9 9 0 0 1 18 0zM5 17h14M7 20h10"/><path d="M8 10h.1m7.8 0h.1" stroke-width="2.5"/></symbol>
+    <symbol id="i-harmony" viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.8"/><path d="M6 21h12"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 1v3h3m4-1v1"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-5 2 2-12"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></symbol>
+  </defs>
+</svg>
+
+<header class="header dark-zone">
+  <div class="wrap header-row">
+    <a class="brand" id="brand-link" href="https://pleatdesk.com/zh/" target="_blank" rel="noopener noreferrer">
+      <svg class="brand-logo" viewBox="0 0 476 142" role="img" aria-label="Pleat">
+        <path fill="#BBF3C8" transform="translate(-14.33 -24.65) scale(.77)" d="M29 131C63 135 81 118 106 85C127 57 147 45 174 45C201 45 218 61 225 83C200 82 188 99 173 125C148 169 119 195 59 203L101 145C72 159 47 151 29 131Z"/>
+        <g fill="#BBF3C8" fill-rule="evenodd" transform="translate(182 20.5)">
+          <path d="M2 98V5H36C57 5 70 16 70 35C70 54 57 66 36 66H17V98ZM17 18V53H35C48 53 55 47 55 35C55 24 48 18 35 18Z"/>
+          <path d="M79 98V4.75L93 1V98Z"/>
+          <path d="M167 68H117C118 81 126 88 139 88C148 88 155 85 161 80L166 90C159 96 149 100 138 100C116 100 103 86 103 65C103 44 116 29 136 29C156 29 167 43 167 62ZM117 57H153C152 46 146 40 136 40C126 40 119 46 117 57Z"/>
+          <path d="M175 36C183 31 192 29 202 29C222 29 233 38 233 56V98H220L219 89C214 96 207 100 196 100C182 100 173 92 173 80C173 65 184 58 204 57L219 56V54C219 45 213 41 202 41C194 41 187 43 180 47ZM219 66L205 67C193 68 187 71 187 79C187 85 192 89 200 89C211 89 219 81 219 70Z"/>
+          <path d="M242 43V31H252V12.75L266 9V31H284V43H266V77C266 84 269 87 275 87C278 87 281 86 284 85L286 96C281 99 277 100 271 100C258 100 252 93 252 79V43Z"/>
+        </g>
+      </svg>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span class="brand-sub" data-i18n="brandSub">专属服务器接入</span>
+    </a>
+    <div class="header-right">
+      <a class="nav-link" href="#downloads" data-i18n="navDownloads">下载客户端</a>
+      <a class="nav-link" href="#guide" data-i18n="navGuide">使用步骤</a>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" id="lang-zh" aria-pressed="true">中文</button>
+        <button type="button" id="lang-en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero dark-zone" id="join">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1 id="hero-title">一键加入这台<br><em>专属服务器</em></h1>
+        <p class="hero-lead" data-i18n="heroLead"></p>
+        <ul class="hero-facts">
+          <li><svg class="icon"><use href="#i-shield"/></svg><span data-i18n="factE2e"></span></li>
+          <li><svg class="icon"><use href="#i-lock"/></svg><span data-i18n="factLocal"></span></li>
+          <li><svg class="icon"><use href="#i-globe"/></svg><span data-i18n="factDomain"></span></li>
+        </ul>
+      </div>
+
+      <div class="join-card" aria-live="polite">
+        <div class="card-top-bar">
+          <span class="server-tag" data-i18n="cardTag"></span>
+          <span class="status-pill" id="status-pill"><i class="status-dot" aria-hidden="true"></i><span id="status-text"></span></span>
+        </div>
+
+        <div class="address-box">
+          <span class="address-icon" aria-hidden="true"><svg class="icon"><use href="#i-globe"/></svg></span>
+          <p class="server-authority" id="server-authority"></p>
+        </div>
+
+        <p class="card-desc" id="card-desc" data-i18n="cardDesc"></p>
+
+        <div class="empty-box" id="empty-box" hidden>
+          <p data-i18n="emptyDesc"></p>
+          <div class="manual-input-wrap">
+            <input type="text" id="manual-invite" class="manual-input" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-parse" data-i18n="btnParse"></button>
+          </div>
+        </div>
+
+        <div class="mobile-banner" id="mobile-banner" hidden>
+          <svg class="icon"><use href="#i-info"/></svg>
+          <span data-i18n="mobileNotice"></span>
+        </div>
+
+        <div class="join-actions" id="join-actions" hidden>
+          <a class="btn btn-primary" id="btn-launch" href="#"><svg class="icon"><use href="#i-launch"/></svg><span data-i18n="btnLaunch"></span></a>
+          <button type="button" class="btn btn-secondary" id="btn-copy"><svg class="icon"><use href="#i-copy"/></svg><span data-i18n="btnCopy"></span></button>
+          <a class="btn btn-primary" id="btn-mobile-dl" href="#mobile-group" hidden><svg class="icon"><use href="#i-dl"/></svg><span data-i18n="btnMobileDl"></span></a>
+        </div>
+
+        <div class="launch-feedback" id="launch-feedback" role="status" hidden></div>
+
+        <details class="sec-fold" id="sec-fold" hidden>
+          <summary data-i18n="secFoldToggle"></summary>
+          <div class="sec-fold-body">
+            <p class="sec-fold-label" data-i18n="secCodeLabel"></p>
+            <p class="sec-fold-short" id="sec-code-short"></p>
+            <p class="sec-fold-hint" data-i18n="secCodeHint"></p>
+            <code class="sec-fold-full" id="sec-code-full"></code>
+          </div>
+        </details>
+        <details class="sec-fold" id="port-fold">
+          <summary data-i18n="portFold"></summary>
+          <div class="sec-fold-body port-rules">
+            <p id="port-intro"></p>
+            <ul>
+              <li id="port-access"></li>
+              <li>TCP/UDP 3478 · <span data-i18n="portDiscovery"></span></li>
+              <li id="port-secure">TCP 5349 · <span data-i18n="portSecure"></span></li>
+              <li>UDP 49152–49400 · <span data-i18n="portMedia"></span></li>
+            </ul>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="downloads">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" data-i18n="dlEyebrow"></span>
+          <h2 data-i18n="dlTitle"></h2>
+          <p class="section-sub" data-i18n="dlSub"></p>
+        </div>
+        <a class="head-link" id="all-downloads-link" href="https://pleatdesk.com/zh/download/" target="_blank" rel="noopener noreferrer"><span data-i18n="dlOfficialLink"></span><span aria-hidden="true">→</span></a>
+      </div>
+
+      <div class="matrix-groups">
+        <div id="desktop-group">
+          <div class="group-header"><span data-i18n="groupDesktop"></span><span class="group-count">2</span></div>
+          <div class="platform-grid desktop-grid">
+            <article class="platform-card" data-platform="macos">
+              <span class="rec-pill" hidden><i></i><span data-i18n="recommended"></span></span>
+              <div class="card-top"><span class="icon-tile desktop"><svg class="icon"><use href="#i-mac"/></svg></span><h3>macOS</h3></div>
+              <p class="card-meta" data-i18n="macMeta"></p>
+              <div class="card-actions">
+                <a class="dl-btn solid" href="https://pleatdesk.com/zh/download/#macos" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-dl"/></svg><span data-i18n="macBtn"></span></a>
+                <a class="dl-btn ghost" href="https://pleatdesk.com/zh/download/#macos" target="_blank" rel="noopener noreferrer" data-i18n="macSiteBtn"></a>
+              </div>
+            </article>
+            <article class="platform-card" data-platform="windows">
+              <span class="rec-pill" hidden><i></i><span data-i18n="recommended"></span></span>
+              <div class="card-top"><span class="icon-tile desktop"><svg class="icon"><use href="#i-win"/></svg></span><h3>Windows</h3></div>
+              <p class="card-meta" data-i18n="winMeta"></p>
+              <div class="card-actions">
+                <a class="dl-btn solid" href="https://pleatdesk.com/zh/download/#windows" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-dl"/></svg><span data-i18n="goDownloadBtn"></span></a>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div id="mobile-group">
+          <div class="group-header"><span data-i18n="groupMobile"></span><span class="group-count">3</span></div>
+          <div class="platform-grid mobile-grid">
+            <article class="platform-card" data-platform="ios">
+              <span class="rec-pill" hidden><i></i><span data-i18n="recommended"></span></span>
+              <div class="card-top"><span class="icon-tile mobile"><svg class="icon"><use href="#i-ios"/></svg></span><h3>iPhone / iPad</h3></div>
+              <p class="card-meta" data-i18n="iosMeta"></p>
+              <div class="card-actions">
+                <a class="dl-btn solid" href="https://apps.apple.com/app/id6839057122" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-dl"/></svg><span data-i18n="iosBtn"></span></a>
+              </div>
+            </article>
+            <article class="platform-card" data-platform="android">
+              <span class="rec-pill" hidden><i></i><span data-i18n="recommended"></span></span>
+              <div class="card-top"><span class="icon-tile mobile"><svg class="icon"><use href="#i-android"/></svg></span><h3>Android</h3></div>
+              <p class="card-meta" data-i18n="androidMeta"></p>
+              <div class="card-actions">
+                <a class="dl-btn solid" href="https://play.google.com/store/apps/details?id=app.windowremote.android" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-android"/></svg><span>Google Play</span></a>
+                <a class="dl-btn soft" href="https://pleatdesk.com/zh/download/#android" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-dl"/></svg><span data-i18n="androidApk"></span></a>
+              </div>
+            </article>
+            <article class="platform-card" data-platform="harmonyos">
+              <span class="rec-pill" hidden><i></i><span data-i18n="recommended"></span></span>
+              <div class="card-top"><span class="icon-tile mobile"><svg class="icon"><use href="#i-harmony"/></svg></span><h3 data-i18n="harmonyTitle"></h3></div>
+              <p class="card-meta" data-i18n="harmonyMeta"></p>
+              <div class="card-actions">
+                <a class="dl-btn solid" href="https://pleatdesk.com/zh/download/#harmonyos" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-dl"/></svg><span data-i18n="goDownloadBtn"></span></a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="guide">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow" data-i18n="guideEyebrow"></span>
+          <h2 data-i18n="guideTitle"></h2>
+        </div>
+      </div>
+
+      <ol class="steps-grid">
+        <li class="step-card">
+          <div class="step-head"><span class="step-num">01</span><svg class="icon"><use href="#i-launch"/></svg></div>
+          <h3 data-i18n="step1Title"></h3>
+          <p data-i18n="step1Body"></p>
+        </li>
+        <li class="step-card">
+          <div class="step-head"><span class="step-num">02</span><svg class="icon"><use href="#i-qr"/></svg></div>
+          <h3 data-i18n="step2Title"></h3>
+          <p data-i18n="step2Body"></p>
+        </li>
+        <li class="step-card">
+          <div class="step-head"><span class="step-num">03</span><svg class="icon"><use href="#i-spark"/></svg></div>
+          <h3 data-i18n="step3Title"></h3>
+          <p data-i18n="step3Body"></p>
+        </li>
+      </ol>
+
+      <div class="trust-grid">
+        <article class="trust-card">
+          <span class="trust-icon"><svg class="icon"><use href="#i-shield"/></svg></span>
+          <div>
+            <h3 data-i18n="trustE2eTitle"></h3>
+            <p data-i18n="trustE2eBody"></p>
+          </div>
+        </article>
+        <article class="trust-card">
+          <span class="trust-icon"><svg class="icon"><use href="#i-code"/></svg></span>
+          <div>
+            <h3 data-i18n="trustOssTitle"></h3>
+            <p data-i18n="trustOssBody"></p>
+            <div class="trust-links">
+              <a href="https://github.com/xiaoxiaohai/pleat-relay" target="_blank" rel="noopener noreferrer"><span data-i18n="ossRepoLink"></span><span aria-hidden="true">↗</span></a>
+              <a id="selfhost-doc-link" href="https://pleatdesk.com/zh/download/#self-hosted" target="_blank" rel="noopener noreferrer"><span data-i18n="selfHostDoc"></span><span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer dark-zone">
+  <div class="wrap footer-row">
+    <span data-i18n="footerCopy"></span>
+    <nav class="footer-links" aria-label="Footer">
+      <a id="footer-home" href="https://pleatdesk.com/zh/" target="_blank" rel="noopener noreferrer" data-i18n="footerHome"></a>
+      <a id="footer-dl" href="https://pleatdesk.com/zh/download/" target="_blank" rel="noopener noreferrer" data-i18n="footerDl"></a>
+      <a href="https://github.com/xiaoxiaohai/pleat-relay" target="_blank" rel="noopener noreferrer" data-i18n="footerOss"></a>
+    </nav>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const I18N = {
+    zh: {
+      pageTitle: "Pleat · 专属服务器接入",
+      brandSub: "专属服务器接入",
+      navDownloads: "下载客户端",
+      navGuide: "使用步骤",
+      heroTitle: "一键加入这台<br><em>专属服务器</em>",
+      heroLead: "在需要被远程控制的 Mac 或 Windows 电脑上打开 Pleat，确认后即可通过这台服务器稳定连接。",
+      factE2e: "端到端加密",
+      factLocal: "邀请仅本地生效",
+      factDomain: "支持自定义域名",
+      cardTag: "专属服务器",
+      statusReady: "加密连接已就绪",
+      statusWaiting: "等待邀请链接",
+      cardDesc: "点击下方按钮将唤起 Pleat 并自动填入地址，确认后即可使用，不会未经同意自动切换。",
+      emptyAuthority: "请粘贴专属邀请链接",
+      emptyDesc: "当前页面还没有包含邀请链接。请粘贴管理员分享给你的邀请链接，系统会在本地自动识别服务器地址：",
+      manualPlaceholder: "粘贴完整邀请链接",
+      btnParse: "识别链接",
+      parseErr: "链接格式不正确，请粘贴完整的邀请链接。",
+      mobileNotice: "请先在需要被控的 Mac 或 Windows 电脑上打开此链接加入，再在下方安装手机 App 扫码配对。",
+      btnLaunch: "在 Pleat 电脑端打开并加入",
+      btnCopy: "复制邀请链接",
+      btnMobileDl: "下载 iPhone / Android / 鸿蒙版",
+      launchFeedbackHtml: "没有自动打开 Pleat？请先在下方<a href=\"#downloads\">下载安装最新版</a>，或点击「复制邀请链接」手动粘贴进 Pleat。",
+      portFold: "连不上服务器？查看需放行的云服务器端口 ▾",
+      portIntro: "云服务器安全组入站规则",
+      portDefault: "云服务器安全组入站规则（默认域名）",
+      portJoin: "电脑接入",
+      portWeb: "HTTPS 与接入",
+      portDiscovery: "中继发现",
+      portSecure: "加密中继",
+      portMedia: "异地媒体中继",
+      secFoldToggle: "查看安全信息 ▾",
+      secCodeLabel: "服务器安全编号",
+      secCodeHint: "首次连接时，可在电脑端核对这组编号，确认连接的是你信任的服务器。",
+      copied: "已复制邀请链接",
+      copyFail: "复制失败，请手动复制",
+      dlEyebrow: "五端原生客户端",
+      dlTitle: "下载 Pleat 电脑端与手机端",
+      dlSub: "在电脑上安装主机端，在手机上安装控制端，扫码即可远程操控单个电脑窗口。",
+      dlOfficialLink: "前往官网下载中心",
+      groupDesktop: "电脑被控端",
+      groupMobile: "手机控制端",
+      recommended: "推荐 · 当前设备",
+      macMeta: "支持 Apple 芯片（macOS 14 及以上）· Apple 官方公证",
+      macBtn: "下载 Mac 版",
+      macSiteBtn: "官网下载页",
+      winMeta: "支持 Windows 10 / 11（64 位）· 轻量安装",
+      goDownloadBtn: "前往官网下载",
+      iosMeta: "iOS / iPadOS 16 及以上 · 原生触控与快捷键",
+      iosBtn: "App Store 下载",
+      androidMeta: "Android 10 及以上 · 商店与官网包均可直接升级",
+      androidApk: "下载 APK",
+      harmonyTitle: "鸿蒙（HarmonyOS）",
+      harmonyMeta: "原生鸿蒙控制端 · 与 Mac / Windows 无缝连接",
+      guideEyebrow: "使用步骤",
+      guideTitle: "三步开始远程控窗",
+      step1Title: "电脑端一键加入",
+      step1Body: "点击上方按钮唤起电脑上的 Pleat，核对服务器地址后点确认加入。",
+      step2Title: "手机扫码完成配对",
+      step2Body: "在手机上装好 Pleat，扫描电脑二维码即可连上；多个服务器间来回切免重扫。",
+      step3Title: "随时流畅操控单窗",
+      step3Body: "同网络自动直连，出门在外经你的专属服务器加密中继，流畅不卡顿。",
+      trustE2eTitle: "画面全程端到端加密",
+      trustE2eBody: "你的屏幕画面、键鼠操作和剪贴板仅在手机与电脑之间加密传输，自建服务器只负责牵线与加密转发，看不到任何内容。",
+      trustOssTitle: "自建服务开源透明",
+      trustOssBody: "中继服务代码完全公开透明，且本页面仅在你的浏览器本地读取邀请信息，不会上传给任何服务器。",
+      ossRepoLink: "开源中继仓库",
+      selfHostDoc: "部署指南",
+      footerCopy: "Pleat · 单窗口远程控制 · 邀请信息仅在浏览器本地读取，不上传任何服务器",
+      footerHome: "Pleat 官网",
+      footerDl: "下载中心",
+      footerOss: "开源中继项目"
+    },
+    en: {
+      pageTitle: "Pleat · Join Private Server",
+      brandSub: "Private Server",
+      navDownloads: "Downloads",
+      navGuide: "How it works",
+      heroTitle: "Join this<br><em>private server</em>",
+      heroLead: "Open Pleat on the Mac or Windows computer you want to control, confirm the address, and enjoy a steady private connection.",
+      factE2e: "End-to-end encrypted",
+      factLocal: "Invite stays local",
+      factDomain: "Custom domain ready",
+      cardTag: "Private Server",
+      statusReady: "Encrypted connection ready",
+      statusWaiting: "Waiting for invite link",
+      cardDesc: "Clicking below opens Pleat with this server pre-filled. Nothing switches until you review and confirm.",
+      emptyAuthority: "Paste your invite link",
+      emptyDesc: "No invite link was found in this address. Paste the link shared with you to read the server address locally:",
+      manualPlaceholder: "Paste your full invite link",
+      btnParse: "Load link",
+      parseErr: "Invalid invite link. Please paste the full link you received.",
+      mobileNotice: "Open this link on your Mac or Windows computer first to join, then install the mobile app below to scan and pair.",
+      btnLaunch: "Open & Join in Pleat Desktop",
+      btnCopy: "Copy Invite Link",
+      btnMobileDl: "Get iPhone / Android / HarmonyOS App",
+      launchFeedbackHtml: "Pleat didn't open automatically? <a href=\"#downloads\">Download the latest desktop app below</a>, or copy the invite link and paste it into Pleat.",
+      portFold: "Can't connect? Check required server firewall ports ▾",
+      portIntro: "Cloud firewall inbound rules",
+      portDefault: "Cloud firewall inbound rules (default domain)",
+      portJoin: "Desktop access",
+      portWeb: "HTTPS and desktop access",
+      portDiscovery: "Relay discovery",
+      portSecure: "Encrypted relay",
+      portMedia: "Remote media relay",
+      secFoldToggle: "Security details ▾",
+      secCodeLabel: "Server security code",
+      secCodeHint: "When connecting for the first time, match this code in the desktop app to verify your server.",
+      copied: "Invite link copied",
+      copyFail: "Copy failed — please copy manually",
+      dlEyebrow: "All 5 Native Apps",
+      dlTitle: "Download Pleat for Desktop & Mobile",
+      dlSub: "Install on your computer and phone, scan once, and remotely control any single desktop window.",
+      dlOfficialLink: "Official download center",
+      groupDesktop: "Desktop Host",
+      groupMobile: "Mobile Controller",
+      recommended: "Recommended · This Device",
+      macMeta: "Apple Silicon (macOS 14+) · Apple Notarized",
+      macBtn: "Download for Mac",
+      macSiteBtn: "Download page",
+      winMeta: "Windows 10 / 11 (64-bit) · Lightweight installer",
+      goDownloadBtn: "Go to Downloads",
+      iosMeta: "iOS / iPadOS 16+ · Native touch & shortcuts",
+      iosBtn: "Download on App Store",
+      androidMeta: "Android 10+ · Seamless updates via Play or APK",
+      androidApk: "Download APK",
+      harmonyTitle: "HarmonyOS",
+      harmonyMeta: "Native HarmonyOS app · Works smoothly with Mac & Windows",
+      guideEyebrow: "How it works",
+      guideTitle: "Start controlling windows in 3 steps",
+      step1Title: "Join on your computer",
+      step1Body: "Click the button above to open Pleat on your Mac or Windows computer, check the server address, and confirm.",
+      step2Title: "Scan to pair your phone",
+      step2Body: "Install Pleat on your phone and scan the QR code on your computer. Switching between paired servers needs no re-scan.",
+      step3Title: "Smooth window control anywhere",
+      step3Body: "Connects directly on the same network, and routes smoothly through your encrypted private server when away.",
+      trustE2eTitle: "End-to-end encrypted by design",
+      trustE2eBody: "Your screen, keyboard, mouse, and clipboard stay encrypted between your phone and computer. Your server only relays traffic and never sees your content.",
+      trustOssTitle: "Open-source and transparent",
+      trustOssBody: "The relay server code is completely open-source, and this page reads your invite locally in your browser without uploading it anywhere.",
+      ossRepoLink: "Open-source relay",
+      selfHostDoc: "Setup guide",
+      footerCopy: "Pleat · Single-window remote control · Invite details stay locally in your browser",
+      footerHome: "Pleat Home",
+      footerDl: "Downloads",
+      footerOss: "Open-source relay"
+    }
+  };
+
+  const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
+  const PIN_RE = /^[0-9a-f]{64}$/;
+  const IPV4_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+
+  function publicAddress(host) {
+    if (host.startsWith("[")) {
+      const ip = host.slice(1, -1);
+      const mapped = /^::ffff:([0-9a-f]+):([0-9a-f]+)$/.exec(ip);
+      if (mapped) {
+        const high = parseInt(mapped[1], 16), low = parseInt(mapped[2], 16);
+        return publicAddress([high >> 8, high & 255, low >> 8, low & 255].join("."));
+      }
+      // Global unicast, excluding special-purpose and documentation ranges.
+      const [first, second] = ip.split(":");
+      const subnet = parseInt(second || "0", 16);
+      if (!/^[23][0-9a-f]{3}$/.test(first) || first === "2002" || (first === "3fff" && subnet <= 0xfff)) return false;
+      if (first === "2001" && second === "db8") return false;
+      if (first === "2001" && subnet < 0x200) {
+        return /^2001:(1::[12]$|3:|4:112:|[23][0-9a-f]:)/.test(ip);
+      }
+      return true;
+    }
+    const [a, b, c, d] = host.split(".").map(Number);
+    return a > 0 && a < 224 && a !== 10 && a !== 127 &&
+      !(a === 100 && b >= 64 && b <= 127) && !(a === 169 && b === 254) &&
+      !(a === 172 && b >= 16 && b <= 31) && !(a === 192 && b === 168) &&
+      !(a === 192 && b === 0 && c === 0 && d !== 9 && d !== 10) &&
+      !(a === 198 && (b === 18 || b === 19));
+  }
+
+  function validText(raw) {
+    return raw.length <= 512 && !/[^\x21-\x7e]|[\\<>"']/.test(raw);
+  }
+
+  function parseInviteUrl(raw) {
+    if (!validText(raw)) return null;
+    // Check the spelling before URL normalizes empty queries, paths or userinfo.
+    const parts = /^https:\/\/(?:[a-z0-9.-]+|\[[a-f0-9:.]+\])(?::\d+)?\/?#(.+)$/i.exec(raw);
+    if (!parts) return null;
+    let url;
+    try { url = new URL(raw); } catch { return null; }
+    const host = url.hostname.replace(/\.$/, "");
+    const ip = host.startsWith("[") || IPV4_RE.test(host);
+    if (url.port === "0" || host.length > 253 || /(^|\.)localhost$/.test(host)) return null;
+    if (["api.pleatdesk.com", "pleatdesk.com", "www.pleatdesk.com"].includes(host)) return null;
+    const domainLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+    if (ip ? !publicAddress(host) : !host.split(".").every(label => domainLabel.test(label))) return null;
+    const params = new Map();
+    for (const part of parts[1].split("&")) {
+      const eq = part.indexOf("=");
+      if (eq <= 0) return null;
+      const k = part.slice(0, eq), v = part.slice(eq + 1);
+      if ((k !== "invite" && k !== "gwpin") || params.has(k) || !v) return null;
+      params.set(k, v);
+    }
+    const token = params.get("invite") || "";
+    const gwpin = params.get("gwpin") || "";
+    if (!TOKEN_RE.test(token)) return null;
+    if (gwpin && !PIN_RE.test(gwpin)) return null;
+    if (ip && !gwpin) return null;
+    const port = url.port ? ":" + url.port : "";
+    const origin = "https://" + host + port;
+    const authority = ip ? host + ":" + (url.port || "443") : host + port;
+    return { origin, authority, token, gwpin };
+  }
+
+  function parsePayload(raw) {
+    if (!validText(raw) || "pleat://join#".length + raw.length > 512) return null;
+    if (/^https%3a%2f%2f/i.test(raw)) {
+      try { return parseInviteUrl(decodeURIComponent(raw)); } catch { return null; }
+    }
+    return parseInviteUrl(raw);
+  }
+
+  function parseLink(raw) {
+    if (!validText(raw)) return null;
+    const wrapper = /^(?:pleat:\/\/join|https:\/\/pleatdesk\.com\/join)\/?#/i.exec(raw);
+    return wrapper ? parsePayload(raw.slice(wrapper[0].length)) : parseInviteUrl(raw);
+  }
+
+  function parseLocationHash() {
+    const raw = window.location.hash.slice(1);
+    if (/^(invite|gwpin)=/.test(raw)) return parseInviteUrl(window.location.origin + "/#" + raw);
+    return parsePayload(raw);
+  }
+
+  function buildCanonicalInvite(inv) {
+    return inv.origin + "/#invite=" + inv.token + (inv.gwpin ? "&gwpin=" + inv.gwpin : "");
+  }
+
+  function formatShortCode(pin) {
+    return pin.slice(0, 16).toUpperCase().replace(/(.{4})(?=.)/g, "$1 ");
+  }
+
+  function detectPlatform() {
+    const ua = navigator.userAgent || "";
+    if (/HarmonyOS|OpenHarmony|HMSCore/i.test(ua)) return "harmonyos";
+    if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
+    if (/Android/i.test(ua)) return "android";
+    if (/Windows/i.test(ua)) return "windows";
+    return /Macintosh|Mac OS X/i.test(ua) ? "macos" : "";
+  }
+
+  const state = {
+    lang: navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en",
+    os: detectPlatform(),
+    invite: parseLocationHash()
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function render() {
+    const t = I18N[state.lang];
+    const isMobile = ["ios", "android", "harmonyos"].includes(state.os);
+    const inv = state.invite;
+
+    document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+    document.title = t.pageTitle;
+    $("lang-zh").setAttribute("aria-pressed", String(state.lang === "zh"));
+    $("lang-en").setAttribute("aria-pressed", String(state.lang === "en"));
+
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const v = t[el.dataset.i18n];
+      if (v !== undefined) el.textContent = v;
+    });
+
+    $("hero-title").innerHTML = t.heroTitle;
+    $("manual-invite").placeholder = t.manualPlaceholder;
+    $("manual-invite").setAttribute("aria-label", t.manualPlaceholder);
+
+    document.querySelectorAll('a[href^="https://pleatdesk.com/"]').forEach(link => {
+      link.pathname = link.pathname.replace(/^\/(zh|en)\//, "/" + state.lang + "/");
+    });
+
+    $("launch-feedback").innerHTML = t.launchFeedbackHtml;
+    const port = inv?.authority.match(/:(\d+)$/)?.[1];
+    $("port-intro").textContent = inv ? t.portIntro : t.portDefault;
+    $("port-access").textContent = "TCP " + (port || "80 / 443") + " · " + (port ? t.portJoin : t.portWeb);
+    $("port-secure").hidden = Boolean(port);
+    const statusPill = $("status-pill");
+    const secFold = $("sec-fold");
+
+    $("server-authority").textContent = inv ? inv.authority : t.emptyAuthority;
+    statusPill.classList.toggle("idle", !inv);
+    $("status-text").textContent = inv ? t.statusReady : t.statusWaiting;
+    $("card-desc").hidden = !inv || isMobile;
+    $("empty-box").hidden = Boolean(inv);
+    $("join-actions").hidden = !inv;
+    $("mobile-banner").hidden = !inv || !isMobile;
+    $("btn-launch").hidden = isMobile;
+    $("btn-mobile-dl").hidden = !isMobile;
+    if (inv && !isMobile) $("btn-launch").href = "pleat://join#" + encodeURIComponent(buildCanonicalInvite(inv));
+    else $("btn-launch").removeAttribute("href");
+
+    const pin = inv?.gwpin || "";
+    secFold.hidden = !pin;
+    if (!pin) secFold.open = false;
+    $("sec-code-short").textContent = formatShortCode(pin);
+    $("sec-code-full").textContent = pin;
+
+    document.querySelectorAll(".platform-card").forEach(card => {
+      const match = card.dataset.platform === state.os;
+      card.classList.toggle("is-recommended", match);
+      const pill = card.querySelector(".rec-pill");
+      if (pill) pill.hidden = !match;
+    });
+  }
+
+  $("lang-zh").addEventListener("click", () => { state.lang = "zh"; render(); });
+  $("lang-en").addEventListener("click", () => { state.lang = "en"; render(); });
+
+  let launchTimer;
+  const cancelLaunch = () => clearTimeout(launchTimer);
+  window.addEventListener("blur", cancelLaunch);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) cancelLaunch(); });
+  $("btn-launch").addEventListener("click", (e) => {
+    if (!state.invite) { e.preventDefault(); return; }
+    const fb = $("launch-feedback");
+    cancelLaunch();
+    fb.hidden = true;
+    launchTimer = setTimeout(() => { fb.hidden = document.hidden; }, 1800);
+  });
+
+  $("btn-copy").addEventListener("click", async () => {
+    if (!state.invite) return;
+    const text = buildCanonicalInvite(state.invite);
+    const t = I18N[state.lang];
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { showToast(document.execCommand("copy") ? t.copied : t.copyFail); }
+      catch { showToast(t.copyFail); }
+      ta.remove();
+    }
+  });
+
+  $("btn-parse").addEventListener("click", () => {
+    const parsed = parseLink($("manual-invite").value);
+    if (!parsed) { showToast(I18N[state.lang].parseErr); return; }
+    $("manual-invite").value = "";
+    setInvite(parsed);
+  });
+
+  // Section navigation must preserve the invitation in the address bar.
+  document.addEventListener("click", e => {
+    const anchor = e.target.closest('a[href^="#"]');
+    const section = anchor && $(anchor.hash.slice(1));
+    if (section) { e.preventDefault(); section.scrollIntoView(); }
+  });
+  function setInvite(invite) {
+    state.invite = invite;
+    cancelLaunch();
+    $("launch-feedback").hidden = true;
+    $("sec-fold").open = false;
+    $("port-fold").open = false;
+    render();
+  }
+  window.addEventListener("hashchange", () => setInvite(parseLocationHash()));
+
+  render();
+})();
+</script>
+</body>
+</html>

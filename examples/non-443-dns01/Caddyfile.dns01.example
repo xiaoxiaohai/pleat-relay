@@ -11,6 +11,12 @@ https://{$PLEAT_PUBLIC_DOMAIN}:8443 {
         #     access_key_secret {env.ALIYUN_ACCESS_KEY_SECRET}
         # }
     }
+    @join path / /join /join/
+    handle @join {
+        reverse_proxy routed:39876 {
+            header_up X-Real-IP {remote_host}
+        }
+    }
     handle /r/* {
         reverse_proxy routed:39876 {
             header_up X-Real-IP {remote_host}

@@ -17,6 +17,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -248,11 +249,17 @@ func (a *admin) command(out io.Writer, args []string) error {
 		if err != nil {
 			return err
 		}
-		fragment := "invite=" + token
+		invite := "https://" + a.domain + "/#invite=" + token
 		if a.gwpin != "" {
-			fragment += "&gwpin=" + a.gwpin
+			invite += "&gwpin=" + a.gwpin
 		}
-		_, err = fmt.Fprintf(out, "https://%s/#%s\nexpiresAt %s\n", a.domain, fragment, exp.Format(time.RFC3339))
+		payload := url.QueryEscape(invite)
+		browserJoin := invite
+		if a.gwpin != "" {
+			browserJoin = "https://pleatdesk.com/join#" + payload
+		}
+		_, err = fmt.Fprintf(out, "%s\nexpiresAt %s\nbrowserJoin %s\nappLink pleat://join#%s\n",
+			invite, exp.Format(time.RFC3339), browserJoin, payload)
 		return err
 	case len(args) >= 2 && args[0] == "host" && args[1] == "list":
 		asJSON := flags.Bool("json", false, "")

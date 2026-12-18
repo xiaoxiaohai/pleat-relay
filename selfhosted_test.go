@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -22,12 +23,103 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/gorilla/websocket"
 )
+
+func TestJoinPageRoutes(t *testing.T) {
+	mux := http.NewServeMux()
+	new(routes).install(mux)
+	for _, path := range []string{"/", "/join", "/join/"} {
+		for _, method := range []string{"GET", "HEAD"} {
+			out := httptest.NewRecorder()
+			mux.ServeHTTP(out, httptest.NewRequest(method, path, nil))
+			if out.Code != http.StatusOK {
+				t.Fatalf("%s %s: %d", method, path, out.Code)
+			}
+			headers := map[string]string{
+				"Content-Type":               "text/html; charset=utf-8",
+				"Content-Length":             strconv.Itoa(len(joinPage)),
+				"Content-Security-Policy":    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+				"Cache-Control":              "no-store",
+				"Referrer-Policy":            "no-referrer",
+				"X-Frame-Options":            "DENY",
+				"X-Content-Type-Options":     "nosniff",
+				"Cross-Origin-Opener-Policy": "same-origin",
+			}
+			for key, value := range headers {
+				if got := out.Header().Get(key); got != value {
+					t.Errorf("%s %s: %s = %q", method, path, key, got)
+				}
+			}
+			if method == "GET" && !bytes.Equal(out.Body.Bytes(), joinPage) || method == "HEAD" && out.Body.Len() != 0 {
+				t.Errorf("unexpected %s %s body", method, path)
+			}
+		}
+	}
+	for _, path := range []string{"/r/update", "/unknown", "/join/nested", "/favicon.ico"} {
+		out := httptest.NewRecorder()
+		mux.ServeHTTP(out, httptest.NewRequest("GET", path, nil))
+		if out.Code != http.StatusNotFound {
+			t.Errorf("GET %s: %d", path, out.Code)
+		}
+	}
+	out := httptest.NewRecorder()
+	mux.ServeHTTP(out, httptest.NewRequest("POST", "/", nil))
+	if out.Code != http.StatusMethodNotAllowed {
+		t.Errorf("POST /: %d", out.Code)
+	}
+}
+
+func TestJoinPageContent(t *testing.T) {
+	var compressed bytes.Buffer
+	w, err := gzip.NewWriterLevel(&compressed, gzip.BestCompression)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = w.Write(joinPage); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if compressed.Len() > 14*1024+512 {
+		t.Errorf("compressed landing page is %d bytes", compressed.Len())
+	}
+	page := string(joinPage)
+	for _, required := range []string{
+		`<meta name="referrer" content="no-referrer">`, `<meta name="robots" content="noindex,nofollow">`,
+		"粘贴完整邀请链接", "Paste your full invite link", "三步开始远程控窗", "Start controlling windows in 3 steps",
+		"查看安全信息", "Security details", "macOS", "Windows", "iPhone", "Android", "HarmonyOS",
+		"连不上服务器？", "Check required server firewall ports", "TCP/UDP 3478", "UDP 49152–49400",
+		"没有自动打开 Pleat？", "Pleat didn't open automatically?",
+	} {
+		if !strings.Contains(page, required) {
+			t.Errorf("missing page content %q", required)
+		}
+	}
+	_, markup, ok := strings.Cut(page, "<body>")
+	markup, _, _ = strings.Cut(markup, "<script>")
+	_, labels, hasLabels := strings.Cut(page, "const I18N = {")
+	labels, _, endLabels := strings.Cut(labels, "\n  };")
+	if !ok || !hasLabels || !endLabels {
+		t.Fatal("missing landing page markup or translations")
+	}
+	copy := strings.ToLower(regexp.MustCompile(`<[^>]*>`).ReplaceAllString(markup+"\n"+labels, ""))
+	for _, term := range []string{
+		"sha-256", "gwpin", "routed", "tls", "api 15", "arm64", "x64", "coturn", "单实例转发",
+		"协议唤起", "pleat://", "agpl-3.0", "p2p", "指纹模式", "域名模式", "developer id",
+		"公共 ca", "self-hosted relay", "证书指纹", "网关", "信令", "密文",
+	} {
+		if strings.Contains(copy, term) {
+			t.Errorf("unexpected term in landing page copy: %q", term)
+		}
+	}
+}
 
 func TestInviteLifecycle(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "state", "state.json")
@@ -285,7 +377,7 @@ func TestGatewayModes(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				return reply.StatusCode, strings.TrimSpace(string(result))
+				return reply.StatusCode, strings.TrimSuffix(string(result), "\n")
 			}
 			status, pin := command("gateway-pin")
 			suffix := ""
@@ -300,9 +392,21 @@ func TestGatewayModes(t *testing.T) {
 			}
 			status, invite := command("invite", "create")
 			pattern := "^" + regexp.QuoteMeta("https://"+row.authority+"/#invite=") + "[A-Za-z0-9_-]{43}" + suffix + "$"
-			first, _, _ := strings.Cut(invite, "\n")
-			if status != 200 || !regexp.MustCompile(pattern).MatchString(first) {
+			lines := strings.Split(invite, "\n")
+			if status != 200 || len(lines) != 4 || !regexp.MustCompile(pattern).MatchString(lines[0]) {
 				t.Fatal("incorrect invite authority, token or fingerprint")
+			}
+			expires, ok := strings.CutPrefix(lines[1], "expiresAt ")
+			if _, err := time.Parse(time.RFC3339, expires); !ok || err != nil {
+				t.Fatal("incorrect invite expiry line")
+			}
+			escaped := strings.NewReplacer(":", "%3A", "/", "%2F", "#", "%23", "=", "%3D", "&", "%26").Replace(lines[0])
+			browser := lines[0]
+			if row.domain == "" {
+				browser = "https://pleatdesk.com/join#" + escaped
+			}
+			if lines[2] != "browserJoin "+browser || lines[3] != "appLink pleat://join#"+escaped {
+				t.Fatal("incorrect browser or app join link")
 			}
 			req := httptest.NewRequest("POST", "/r/ice/host", nil)
 			req.Header.Set("X-Real-IP", "192.0.2.15")

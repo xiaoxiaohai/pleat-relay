@@ -8,3 +8,5 @@
 !admission.go
 !coturn.go
 !selfhosted.go
+!join_page.go
+!join_page.html
